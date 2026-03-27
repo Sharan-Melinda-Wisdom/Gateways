@@ -6,7 +6,11 @@ from textblob import TextBlob
 import matplotlib.pyplot as plt
 
 # Load data
+
 df = pd.read_csv('C5-FestDataset - fest_dataset.csv')
+
+
+#df = load_data()
 
 # Title
 st.title("GATEWAYS-2025 Fest Analysis Dashboard")
@@ -37,35 +41,32 @@ with tab1:
     fig_event = px.bar(event_counts, x=event_counts.index, y=event_counts.values,
                        labels={'x': 'Event Name', 'y': 'Number of Participants'},
                        title="Participants per Event")
-    st.plotly_chart(fig_event, use_container_width=True)
-    st.markdown("---")
+    st.plotly_chart(fig_event)
 
     # College-wise participation
     st.subheader("College-wise Participation")
-    college_counts = filtered_df['College'].value_counts().head(10)
+    college_counts = filtered_df['College'].value_counts().head(10)  # Top 10
     fig_college = px.bar(college_counts, x=college_counts.index, y=college_counts.values,
                          labels={'x': 'College', 'y': 'Number of Participants'},
                          title="Top 10 Colleges by Participation")
-    st.plotly_chart(fig_college, use_container_width=True)
-    st.markdown("---")
+    st.plotly_chart(fig_college)
 
     # State-wise participation
     st.subheader("State-wise Participation")
 
+    # Use filtered data for the bar chart, but full India data for the map (ensures full-country view)
     state_counts = filtered_df['State'].value_counts().reset_index()
     state_counts.columns = ['State', 'Participants']
-
     state_counts_full = df['State'].value_counts().reset_index()
     state_counts_full.columns = ['State', 'Participants']
 
-    # Bar chart
+    # Bar chart for states (filtered)
     fig_bar = px.bar(state_counts, x='State', y='Participants',
                      labels={'State': 'State', 'Participants': 'Number of Participants'},
                      title="Participants by State")
-    st.plotly_chart(fig_bar, use_container_width=True)
-    st.markdown("---")
+    st.plotly_chart(fig_bar)
 
-    # India map
+    # India map for state-wise participants using geojson (full India view)
     india_geojson_url = "https://raw.githubusercontent.com/geohacker/india/master/state/india_telengana.geojson"
     india_geojson = None
     try:
@@ -89,8 +90,7 @@ with tab1:
                             lataxis_range=[6, 38], lonaxis_range=[68, 98],
                             showcountries=True, countrycolor='black')
         fig_map.update_layout(margin={'r':0,'t':30,'l':0,'b':0})
-        st.plotly_chart(fig_map, use_container_width=True)
-        st.markdown("---")
+        st.plotly_chart(fig_map)
     else:
         st.info('India map not available; showing bar chart only.')
 
@@ -103,14 +103,13 @@ with tab2:
     fig_rating = px.bar(rating_counts, x=rating_counts.index, y=rating_counts.values,
                         labels={'x': 'Rating', 'y': 'Count'},
                         title="Distribution of Ratings")
-    st.plotly_chart(fig_rating, use_container_width=True)
-    st.markdown("---")
+    st.plotly_chart(fig_rating)
 
     # Average rating
     avg_rating = filtered_df['Rating'].mean()
     st.metric("Average Rating", f"{avg_rating:.2f}")
 
-    # Sentiment analysis
+    # Sentiment analysis on feedback
     st.subheader("Feedback Sentiment Analysis")
     feedbacks = filtered_df['Feedback on Fest'].dropna()
 
@@ -121,17 +120,14 @@ with tab2:
         sentiments.append(sentiment)
 
     sentiment_df = pd.DataFrame({'Feedback': feedbacks, 'Sentiment': sentiments})
-    sentiment_df['Sentiment Label'] = sentiment_df['Sentiment'].apply(
-        lambda x: 'Positive' if x > 0 else ('Negative' if x < 0 else 'Neutral')
-    )
+    sentiment_df['Sentiment Label'] = sentiment_df['Sentiment'].apply(lambda x: 'Positive' if x > 0 else ('Negative' if x < 0 else 'Neutral'))
 
     sentiment_counts = sentiment_df['Sentiment Label'].value_counts()
     fig_sentiment = px.pie(sentiment_counts, values=sentiment_counts.values, names=sentiment_counts.index,
                            title="Sentiment Distribution of Feedback")
-    st.plotly_chart(fig_sentiment, use_container_width=True)
-    st.markdown("---")
+    st.plotly_chart(fig_sentiment)
 
-    # Sample feedbacks
+    # Show sample feedbacks
     st.subheader("Sample Feedbacks")
     st.dataframe(sentiment_df[['Feedback', 'Sentiment Label']].head(10))
 
@@ -149,24 +145,22 @@ with tab3:
     with col4:
         st.metric("Average Rating", f"{filtered_df['Rating'].mean():.2f}")
 
-    # Event type
+    # Additional insights
     st.subheader("Event Type Distribution")
     event_type_counts = filtered_df['Event Type'].value_counts()
     fig_event_type = px.pie(event_type_counts, values=event_type_counts.values, names=event_type_counts.index,
                             title="Event Type Distribution")
-    st.plotly_chart(fig_event_type, use_container_width=True)
-    st.markdown("---")
+    st.plotly_chart(fig_event_type)
 
-    # Amount Paid
+    # Amount Paid Analysis
     st.subheader("Amount Paid Distribution")
     fig_amount = px.histogram(filtered_df, x='Amount Paid', nbins=10,
                               title="Distribution of Amount Paid")
-    st.plotly_chart(fig_amount, use_container_width=True)
-    st.markdown("---")
+    st.plotly_chart(fig_amount)
 
-    # Revenue
+    # Revenue by Event
     st.subheader("Revenue by Event")
     revenue_event = filtered_df.groupby('Event Name')['Amount Paid'].sum().reset_index()
     fig_revenue = px.bar(revenue_event, x='Event Name', y='Amount Paid',
                          title="Total Revenue by Event")
-    st.plotly_chart(fig_revenue, use_container_width=True)
+    st.plotly_chart(fig_revenue)
